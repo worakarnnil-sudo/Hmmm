@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ทำบิลส่งของ</title>
+<meta name="claude:search" content="เครื่องมือทำบิลส่งของภาษาไทย กรอกจำนวนและราคาต่อหน่วย คำนวณยอดให้อัตโนมัติ เก็บบิลเก่าไว้ในคลัง สรุปยอดขายรายเดือนแยกตามลูกค้า และบันทึกบิลเป็น PDF หรือรูปภาพได้ ใบส่งของ ใบเสร็จ invoice receipt">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#e9eef5;--paper:#fff;--ink:#1a1a1a;--line:#333;--muted:#666;--accent:#b4c7e7;--btn:#2f5597;--btnt:#fff;--soft:#f3f6fb}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#14181f;--paper:#1f242c;--ink:#eee;--line:#aaa;--muted:#aaa;--accent:#34496b;--btn:#7fa3e0;--btnt:#111;--soft:#272d37}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#14181f;--paper:#1f242c;--ink:#eee;--line:#aaa;--muted:#aaa;--accent:#34496b;--btn:#7fa3e0;--btnt:#111;--soft:#272d37}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Sarabun,"Noto Sans Thai",Tahoma,sans-serif}
+.tabs{max-width:760px;margin:12px auto 0;padding:0 12px;display:flex;gap:6px}
+.tabs button{flex:1;background:var(--paper);color:var(--ink);border-radius:6px 6px 0 0}
+.tabs button.on{background:var(--btn);color:var(--btnt)}
+.bar{max-width:760px;margin:10px auto 0;padding:0 12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{font:inherit;font-weight:600;border:0;border-radius:6px;padding:9px 14px;background:var(--btn);color:var(--btnt);cursor:pointer}
+button.ghost{background:transparent;color:var(--btn);border:1.5px solid var(--btn)}
+#msg{font-size:14px;color:var(--muted)}
+.paper{max-width:760px;margin:12px auto 24px;background:var(--paper);padding:24px 20px;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+input{font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px dotted var(--muted);padding:4px 4px 2px;line-height:1.6;width:100%;min-width:0}
+input:focus{outline:2px solid var(--btn);outline-offset:1px}
+.top{display:flex;justify-content:space-between;font-size:14px;color:var(--muted)}
+h1{text-align:center;font-size:20px;font-weight:400;margin:4px 0 10px}
+.shop{border:1.5px solid var(--line);padding:14px;text-align:center}
+.shop input{text-align:center;border:0}
+#shop{font-size:34px;font-weight:700}#phone{font-size:24px}
+.row{display:flex;align-items:baseline;gap:6px;margin-top:8px;font-size:14px}
+.row label{white-space:nowrap;color:var(--muted)}
+.row input{font-size:17px;font-weight:600}
+.date{justify-content:flex-end}.date input{width:3.2em;text-align:center}
+.wrap{overflow-x:auto;margin-top:14px}
+table{border-collapse:collapse;width:100%;min-width:520px}
+th,td{border:1px solid var(--line);padding:3px 5px}
+th{font-size:14px;font-weight:400;color:var(--muted)}
+td input{border:0;font-size:17px;font-weight:600}
+.q{width:60px}.q input{text-align:center}.p{width:90px}.p input,.a{text-align:right}.a{width:110px;font-weight:700;font-size:17px}.x{width:34px;text-align:center}
+.x button{background:none;color:#c00;padding:0 6px;font-size:18px}
+.sum td{border:0}.sum .lbl{text-align:right;color:var(--muted)}
+.sum .tot{border:1.5px solid var(--line);font-size:24px;font-weight:700;text-align:right}
+.fill{background:var(--accent)}
+.sign{display:flex;justify-content:center;align-items:baseline;gap:6px;margin-top:24px;font-size:14px;color:var(--muted)}
+.sign input{width:220px;text-align:center;font-size:20px;font-weight:700;color:var(--ink)}
+.add{margin-top:8px}
+.list{max-width:760px;margin:12px auto 24px;padding:0 12px}
+.item{background:var(--paper);border-radius:8px;padding:12px 14px;margin-bottom:8px;display:flex;gap:10px;align-items:center}
+.item .info{flex:1;cursor:pointer}.item .info b{font-size:17px}.item small{color:var(--muted);display:block}
+.item .amt{font-weight:700;font-size:18px;white-space:nowrap}
+.month{background:var(--paper);border-radius:8px;padding:14px;margin-bottom:10px}
+.month h2{margin:0 0 8px;font-size:20px;display:flex;justify-content:space-between}
+.month div{display:flex;justify-content:space-between;padding:4px 0;border-top:1px solid var(--soft)}
+#search{background:var(--paper);border:1px solid var(--muted);border-radius:6px;padding:8px;font-size:16px}
+.empty{color:var(--muted);text-align:center;padding:30px}
+.snap .x,.snap .add{display:none!important}
+.snap{--paper:#fff;--ink:#000;--line:#333;--muted:#444;--accent:#b4c7e7;box-shadow:none}
+.snap input{border:0}
+@media print{.tabs,.bar,.x,.add{display:none!important}body{background:#fff}.paper{box-shadow:none;margin:0;max-width:none}input{border:0}}
+</style>
+</head>
+<body>
+<div class="tabs"><button data-v="make" class="on">ทำบิล</button><button data-v="arch">คลังบิล</button><button data-v="sum">สรุปรายเดือน</button></div>
+<section id="v-make">
+<div class="bar">
+<button id="save">บันทึกลงคลัง</button>
+<button class="ghost" id="pdf">เซฟ PDF</button>
+<button class="ghost" id="png">เซฟรูปภาพ</button>
+<button class="ghost" id="new">ใบใหม่</button>
+<span id="msg"></span>
+</div>
+<div class="paper" id="bill">
+<div class="top"><span>เล่มที่ <input id="book" style="width:5em"></span><span>เลขที่ <input id="no" style="width:5em"></span></div>
+<h1>บิลส่งของ</h1>
+<div class="shop"><input id="shop" aria-label="ชื่อร้าน"><input id="phone" aria-label="เบอร์โทร"></div>
+<div class="row date"><label>วันที่</label><input id="d">/<input id="m">/<input id="y"></div>
+<div class="row"><label>ได้รับเงินจาก</label><input id="cust" list="custs" placeholder="ชื่อลูกค้า"></div>
+<div class="row"><label>ที่อยู่</label><input id="addr" placeholder="ที่อยู่"><label>มีรายการดังต่อไปนี้</label></div>
+<div class="wrap"><table>
+<thead><tr><th class="q">จำนวน</th><th>รายการ</th><th class="p">ราคาต่อหน่วย</th><th class="a">จำนวนเงิน (บาท)</th><th class="x"></th></tr></thead>
+<tbody id="rows"></tbody>
+<tfoot><tr class="sum"><td colspan="2" class="fill" style="border:1px solid var(--line)"></td><td class="lbl">รวมเงิน</td><td class="tot" id="total">0</td><td class="x"></td></tr></tfoot>
+</table></div>
+<button class="ghost add" id="add">+ เพิ่มรายการ</button>
+<div class="sign">ลงชื่อ <input id="signer"> ผู้รับเงิน</div>
+</div>
+</section>
+<section id="v-arch" hidden><div class="list"><input id="search" placeholder="ค้นหาชื่อลูกค้า"><div id="archList" style="margin-top:10px"></div></div></section>
+<section id="v-sum" hidden><div class="list" id="sumList"></div></section>
+<datalist id="items"></datalist><datalist id="custs"></datalist>
+<script>
+const $=id=>document.getElementById(id),fmt=n=>Math.round(n).toLocaleString('en-US');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const MONTHS=['','มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let names=ls.get('itemNames',[]),bills=[],curId=null,col=null,dl=null;
+const msg=t=>{$('msg').textContent=t;clearTimeout(msg.t);msg.t=setTimeout(()=>$('msg').textContent='',3000)};
+function fillLists(){$('items').innerHTML=names.map(n=>`<option value="${esc(n)}">`).join('');$('custs').innerHTML=[...new Set(bills.map(b=>b.cust).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('')}
+function addRow(q='',name='',p=''){
+ const tr=document.createElement('tr');
+ tr.innerHTML=`<td class="q"><input inputmode="decimal"></td><td><input list="items"></td><td class="p"><input inputmode="decimal"></td><td class="a">–</td><td class="x"><button title="ลบแถว">×</button></td>`;
+ const i=tr.querySelectorAll('input');i[0].value=q;i[1].value=name;i[2].value=p;
+ tr.querySelector('button').onclick=()=>{tr.remove();calc()};
+ i.forEach(x=>x.oninput=calc);
+ i[1].onchange=e=>{const v=e.target.value.trim();if(v&&!names.includes(v)){names.unshift(v);names=names.slice(0,200);ls.set('itemNames',names);fillLists()}};
+ $('rows').appendChild(tr);return tr;
+}
+const num=v=>parseFloat(String(v).replace(/,/g,''))||0;
+function calc(){let t=0;$('rows').querySelectorAll('tr').forEach(tr=>{const i=tr.querySelectorAll('input'),a=num(i[0].value)*num(i[2].value);t+=a;tr.querySelector('.a').textContent=a?fmt(a):'–'});$('total').textContent=fmt(t);return t}
+function today(){const n=new Date();$('d').value=n.getDate();$('m').value=n.getMonth()+1;$('y').value=(n.getFullYear()+543)%100}
+function fresh(){curId=null;$('rows').innerHTML='';for(let i=0;i<5;i++)addRow();$('cust').value='';$('addr').value='';$('no').value='';today();calc()}
+function collect(){const rows=[...$('rows').querySelectorAll('tr')].map(tr=>{const i=tr.querySelectorAll('input');return{q:i[0].value,n:i[1].value,p:i[2].value}}).filter(r=>r.n||num(r.q)||num(r.p));
+ const b={rows,total:calc(),ts:Date.now()};['book','no','shop','phone','d','m','y','cust','addr','signer'].forEach(k=>b[k]=$(k).value);return b}
+function load(b){curId=b.id;['book','no','shop','phone','d','m','y','cust','addr','signer'].forEach(k=>$(k).value=b[k]||'');$('rows').innerHTML='';b.rows.forEach(r=>addRow(r.q,r.n,r.p));addRow();calc();show('make')}
+['shop','phone','signer','book'].forEach(k=>{const def={shop:'อัจ - ศะ - จัน',phone:'081 - 939 - 0159'}[k]||'';$(k).value=ls.get('f_'+k,def);$(k).oninput=e=>ls.set('f_'+k,e.target.value)});
+async function saveBill(){const b=collect();if(!b.rows.length){msg('ยังไม่มีรายการในบิล');return}
+ b.id=curId||('b'+Date.now());curId=b.id;
+ try{if(col)await col.doc(b.id).set(b);else{const all=ls.get('bills',[]).filter(x=>x.id!==b.id);all.push(b);ls.set('bills',all);bills=all;renderAll()}msg('บันทึกแล้ว')}catch(e){msg('บันทึกไม่สำเร็จ ลองอีกครั้ง')}}
+async function shot(){const el=$('bill');el.classList.add('snap');const tmp=[];
+ el.querySelectorAll('input').forEach(i=>{const cs=getComputedStyle(i),s=document.createElement('span');s.textContent=i.value;
+  Object.assign(s.style,{display:'inline-block',width:i.offsetWidth+'px',textAlign:cs.textAlign,font:cs.font,lineHeight:'1.7',padding:'2px 4px',whiteSpace:'pre',overflow:'visible',verticalAlign:'baseline'});
+  if(['cust','addr','signer'].includes(i.id))s.style.borderBottom='1.5px dotted #444';
+  i.style.display='none';i.after(s);tmp.push([i,s])});
+ try{return await html2canvas(el,{scale:2,backgroundColor:'#fff'})}finally{tmp.forEach(([i,s])=>{s.remove();i.style.display=''});el.classList.remove('snap')}}
+const fname=ext=>`บิล_${($('cust').value||'ลูกค้า').trim()}_${$('d').value}-${$('m').value}-${$('y').value}.${ext}`;
+async function saveFile(kind){if(!dl){msg('หน้านี้ยังเซฟไฟล์ไม่ได้');return}msg('กำลังสร้างไฟล์…');
+ try{const c=await shot();let data;
+  if(kind==='png')data=await new Promise(r=>c.toBlob(r,'image/png'));
+  else{const pdf=new jspdf.jsPDF({unit:'mm',format:'a4'}),w=190,h=c.height*w/c.width;pdf.addImage(c.toDataURL('image/jpeg',0.95),'JPEG',10,10,w,Math.min(h,277));data=pdf.output('blob')}
+  await dl.save({filename:fname(kind),data});msg('เซฟแล้ว')}catch(e){msg(e&&e.code==='canceled'?'':'เซฟไม่สำเร็จ')}}
+function renderArch(){const q=$('search').value.trim(),list=bills.filter(b=>!q||(b.cust||'').includes(q)).sort((a,b)=>key(b)-key(a)||b.ts-a.ts);
+ $('archList').innerHTML=list.length?list.map(b=>`<div class="item"><div class="info" data-id="${esc(b.id)}"><b>${esc(b.cust||'ไม่ระบุชื่อ')}</b><small>${esc(b.d)}/${esc(b.m)}/${esc(b.y)} · ${b.rows.length} รายการ</small></div><span class="amt">${fmt(b.total)}</span><button class="ghost" data-del="${esc(b.id)}">ลบ</button></div>`).join(''):'<p class="empty">ยังไม่มีบิลในคลัง ทำบิลแล้วกด “บันทึกลงคลัง”</p>'}
+const key=b=>((+b.y||0)*100+(+b.m||0))*100+(+b.d||0);
+function renderSum(){const g={};bills.forEach(b=>{const k=(+b.y||0)*100+(+b.m||0);(g[k]=g[k]||{t:0,c:{}});g[k].t+=b.total;const c=b.cust||'ไม่ระบุชื่อ';g[k].c[c]=(g[k].c[c]||0)+b.total});
+ const ks=Object.keys(g).sort((a,b)=>b-a);
+ $('sumList').innerHTML=ks.length?ks.map(k=>{const m=k%100,y=Math.floor(k/100);return`<div class="month"><h2><span>${MONTHS[m]||'?'} ${y}</span><span>${fmt(g[k].t)}</span></h2>${Object.entries(g[k].c).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<div><span>${esc(n)}</span><span>${fmt(v)}</span></div>`).join('')}</div>`}).join(''):'<p class="empty">ยังไม่มีข้อมูล บันทึกบิลลงคลังก่อน</p>'}
+function renderAll(){fillLists();renderArch();renderSum()}
+$('archList').onclick=async e=>{const id=e.target.closest('[data-id]')?.dataset.id,del=e.target.dataset.del;
+ if(id)load(bills.find(b=>b.id===id));
+ if(del){if(e.target.textContent!=='ยืนยันลบ'){e.target.textContent='ยืนยันลบ';return}
+  try{if(col)await col.doc(del).delete();else{bills=bills.filter(b=>b.id!==del);ls.set('bills',bills);renderAll()}}catch(err){}}};
+function show(v){document.querySelectorAll('section').forEach(s=>s.hidden=s.id!=='v-'+v);document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+$('search').oninput=renderArch;$('save').onclick=saveBill;$('pdf').onclick=()=>saveFile('pdf');$('png').onclick=()=>saveFile('png');
+$('add').onclick=()=>addRow().querySelector('input').focus();$('new').onclick=fresh;
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('#rows')){e.preventDefault();const tr=e.target.closest('tr');(tr.nextElementSibling||addRow()).querySelector('input').focus()}});
+bills=ls.get('bills',[]);fresh();renderAll();
+(async()=>{try{dl=await window.claude?.use('downloads')}catch(e){}
+ try{const db=await window.claude?.use('db'),user=await window.claude?.use('user');if(db&&user){const uid=await user.id();col=db.collection('data/users/'+uid);
+  col.onSnapshot(s=>{bills=s.docs.map(d=>d.data());renderAll()},()=>{})}}catch(e){}})();
+</script>
+</body>
+</html>
